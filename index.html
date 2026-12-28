@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fundo Bíblico</title>
+  <meta name="theme-color" content="#2f5fd0">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Fundo Bíblico">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <style>
+    html, body { margin: 0; height: 100%; background: #f6f7f9; }
+    /* The app itself (Google Apps Script) fills the whole screen. */
+    iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+    .wait, .offline { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; font: 16px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2433; text-align: center; padding: 24px; }
+    .wait img, .offline img { width: 96px; height: 96px; }
+    .offline { display: none; background: #f6f7f9; }
+    .offline button { font: inherit; padding: 10px 20px; border-radius: 10px; border: 0; background: #2f5fd0; color: #fff; }
+    body.is-offline .offline { display: flex; }
+    /* iPhone/iPad: Safari never offers "Install", so say how (only before it is installed). */
+    .ios-tip { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 10;
+      display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px;
+      background: #1d2433; color: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.25);
+      font: 15px/1.4 -apple-system, system-ui, sans-serif; }
+    .ios-tip img { width: 40px; height: 40px; border-radius: 9px; flex: 0 0 auto; }
+    .ios-tip b { font-weight: 700; }
+    .ios-tip button { margin-left: auto; flex: 0 0 auto; background: none; border: 0; color: #fff; font-size: 24px; line-height: 1; padding: 0 4px; }
+    @media (prefers-color-scheme: dark) {
+      html, body, .offline { background: #12151b; }
+      .wait, .offline { color: #e6e9ef; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wait"><img src="icons/icon-192.png" alt=""><div>Fundo Bíblico</div></div>
+  <div class="offline" role="alert">
+    <img src="icons/icon-192.png" alt="">
+    <div><strong>Sem internet.</strong><br>O Fundo Bíblico precisa de conexão. / No internet connection.</div>
+    <button type="button" onclick="location.reload()">Tentar de novo / Try again</button>
+  </div>
+  <script>
+    // Filled in by `npm run pwa` from pwa/targets.json (the test or the live web app, ending in /exec).
+    var APP_URL = 'https://script.google.com/macros/s/AKfycbzK_pIKejYxWhClQAgZAmvCeyV_7Xpl3mJ49IFhXxJ06xRF_6NyqoZQSC3V4IOwP7S6/exec';
+
+    function show() {
+      if (!navigator.onLine) { document.body.classList.add('is-offline'); return; }
+      document.body.classList.remove('is-offline');
+      if (document.querySelector('iframe')) return;
+      var frame = document.createElement('iframe');
+      frame.src = APP_URL;
+      frame.title = 'Fundo Bíblico';
+      // Copy (temporary passwords) and the receipt camera work inside the frame.
+      frame.allow = 'clipboard-write; camera';
+      document.body.appendChild(frame);
+    }
+    window.addEventListener('online', show);
+    window.addEventListener('offline', function () { document.body.classList.add('is-offline'); });
+    show();
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+    /**
+     * iPhone and iPad: there is no install button, so show how to add it to the
+     * Home Screen (Share → Add to Home Screen, in any browser). Not shown once
+     * opened from the icon, nor after × (remembered on this phone).
+     */
+    (function iosTip() {
+      var ua = navigator.userAgent;
+      var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      var installed = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+      var closed = false;
+      try { closed = localStorage.getItem('fb_ios_tip_closed') === '1'; } catch (e) { /* private mode */ }
+      if (!ios || installed || closed) return;
+      var en = !/^pt/i.test(navigator.language || '');
+      // The same words for every browser: they all have Share → Add to Home Screen.
+      var text = en ? '<b>Install the app:</b> tap <b>Share</b> ⬆️, then <b>Add to Home Screen</b>.'
+                    : '<b>Instale o app:</b> toque em <b>Compartilhar</b> ⬆️ e depois em <b>Adicionar à Tela de Início</b>.';
+      var tip = document.createElement('div');
+      tip.className = 'ios-tip';
+      tip.setAttribute('role', 'note');
+      tip.innerHTML = '<img src="icons/icon-192.png" alt=""><div>' + text + '</div>' +
+        '<button type="button" aria-label="' + (en ? 'Close' : 'Fechar') + '">×</button>';
+      tip.querySelector('button').onclick = function () {
+        tip.remove();
+        try { localStorage.setItem('fb_ios_tip_closed', '1'); } catch (e) { /* private mode */ }
+      };
+      document.body.appendChild(tip);
+    })();
+  </script>
+</body>
+</html>
